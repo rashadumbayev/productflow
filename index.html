@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Workflow — Interactive Guide</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #f8f9fb;
+    color: #1a1d23;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #fff;
+    border-bottom: 1px solid #e8eaed;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .logo { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5a6478; }
+  .title-main { font-size: 17px; font-weight: 700; color: #1a1d23; }
+  .progress-wrap { display: flex; align-items: center; gap: 10px; }
+  .progress-label { font-size: 12px; color: #8a92a0; }
+  .progress-bar-bg { width: 120px; height: 6px; background: #e8eaed; border-radius: 999px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #3b6ef8, #6c4ef8); border-radius: 999px; transition: width .4s ease; }
+
+  .outer { display: flex; gap: 0; min-height: calc(100vh - 61px); }
+
+  .sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: #fff;
+    border-right: 1px solid #e8eaed;
+    padding: 24px 0;
+    overflow-y: auto;
+    position: sticky;
+    top: 61px;
+    height: calc(100vh - 61px);
+  }
+
+  .sidebar-section-title {
+    font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    color: #b0b7c3; padding: 0 20px 8px;
+  }
+
+  .step-nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 20px; cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: background .15s, border-color .15s;
+    font-size: 13px; color: #5a6478;
+  }
+  .step-nav-item:hover { background: #f4f6fb; }
+  .step-nav-item.active { background: #eef2ff; border-left-color: #3b6ef8; color: #3b6ef8; font-weight: 600; }
+  .step-nav-item.done { color: #22a06b; }
+
+  .step-num {
+    width: 22px; height: 22px; border-radius: 50%; background: #e8eaed;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; color: #8a92a0; transition: background .2s, color .2s;
+  }
+  .step-nav-item.active .step-num { background: #3b6ef8; color: #fff; }
+  .step-nav-item.done .step-num { background: #22a06b; color: #fff; }
+
+  .lane-badge { font-size: 10px; font-weight: 600; letter-spacing: .05em; padding: 2px 7px; border-radius: 4px; margin-left: auto; }
+
+  .main { flex: 1; padding: 40px 48px; max-width: 860px; }
+
+  .step-card { display: none; animation: fadeUp .3s ease; }
+  .step-card.visible { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+  .step-headline { font-size: 28px; font-weight: 800; line-height: 1.2; color: #1a1d23; margin-bottom: 6px; }
+  .step-tagline { font-size: 15px; color: #6b7280; margin-bottom: 28px; line-height: 1.5; }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+  .info-box { background: #fff; border: 1px solid #e8eaed; border-radius: 12px; padding: 18px 20px; }
+  .info-box-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #b0b7c3; margin-bottom: 8px; }
+  .info-box-content { font-size: 14px; color: #374151; line-height: 1.6; }
+
+  .tasks-box { background: #fff; border: 1px solid #e8eaed; border-radius: 12px; padding: 20px 24px; margin-bottom: 28px; }
+  .tasks-box-title { font-size: 13px; font-weight: 700; color: #1a1d23; margin-bottom: 14px; }
+
+  .task-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid #f4f5f7; font-size: 14px; color: #374151;
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-check {
+    width: 18px; height: 18px; border-radius: 4px; border: 2px solid #d1d5db;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px; cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .task-check.checked { background: #22a06b; border-color: #22a06b; }
+  .task-check.checked::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 700; }
+
+  .decision-card { border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; border: 1.5px solid; }
+  .decision-card.ok { border-color: #bbf7d0; background: #f0fdf4; }
+  .decision-card.notok { border-color: #fecaca; background: #fef2f2; }
+  .decision-card.na { border-color: #fde68a; background: #fffbeb; }
+  .decision-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .decision-card.ok .decision-title { color: #15803d; }
+  .decision-card.notok .decision-title { color: #b91c1c; }
+  .decision-card.na .decision-title { color: #92400e; }
+  .decision-desc { font-size: 13px; color: #6b7280; }
+
+  .nav-buttons { display: flex; gap: 12px; margin-top: 32px; }
+  .btn { padding: 12px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all .15s; }
+  .btn-primary { background: #3b6ef8; color: #fff; }
+  .btn-primary:hover { background: #2a5ce8; transform: translateY(-1px); }
+  .btn-secondary { background: #fff; color: #5a6478; border: 1px solid #d1d5db; }
+  .btn-secondary:hover { background: #f4f6fb; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  .lane-po { color: #3b6ef8; }
+  .lane-rehberlik { color: #7c3aed; }
+  .lane-huquq { color: #b45309; }
+  .lane-icra { color: #0891b2; }
+
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; letter-spacing: .04em; }
+  .badge-po { background: #eef2ff; color: #3b6ef8; }
+  .badge-rehberlik { background: #f5f3ff; color: #7c3aed; }
+  .badge-huquq { background: #fffbeb; color: #b45309; }
+  .badge-icra { background: #ecfeff; color: #0891b2; }
+
+  @media (max-width: 720px) {
+    .sidebar { display: none; }
+    .main { padding: 24px 20px; }
+    .info-grid { grid-template-columns: 1fr; }
+    header { padding: 14px 20px; }
+    .title-main { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Aztelekom · Product</div>
+    <div class="title-main">Product Workflow</div>
+  </div>
+  <div class="progress-wrap">
+    <span class="progress-label" id="progressLabel">1 / 10</span>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill" style="width:10%"></div>
+    </div>
+  </div>
+</header>
+
+<div class="outer">
+  <nav class="sidebar">
+    <div class="sidebar-section-title">Stages</div>
+    <div id="sidebarNav"></div>
+  </nav>
+  <main class="main" id="mainContent"></main>
+</div>
+
+<script>
+const steps = [
+  {
+    id: 1,
+    title: "Idea Stage",
+    tagline: "Every great product begins with an idea. In this stage, we identify the problem and the opportunity.",
+    lane: "po",
+    laneName: "Product Owner (PO)",
+    who: "Product Owner",
+    output: "Idea document / brief",
+    tasks: [
+      "Clarify the customer problem",
+      "Research similar solutions in the market",
+      "Assess the potential value of the idea",
+      "Identify key stakeholders"
+    ],
+    description: "This is the starting point of the entire process. The Product Owner evaluates signals from the market, customers, or internal teams, and shapes a new product idea.",
+    next: "2. Research Stage"
+  },
+  {
+    id: 2,
+    title: "Research Stage",
+    tagline: "Deep research from four perspectives: Ecosystem, CXM, CVM, and Sales.",
+    lane: "po",
+    laneName: "Product Owner (PO)",
+    who: "Product Owner",
+    output: "Research report",
+    tasks: [
+      "Ecosystem analysis: competitors, market trends",
+      "CXM: customer experience mapping",
+      "CVM: customer value model construction",
+      "Evaluation of sales channels",
+      "Preliminary technical feasibility assessment"
+    ],
+    description: "An idea alone is not enough. In this stage, the idea is supported by real data through thorough research across four key lenses: ecosystem, customer experience (CXM), customer value management (CVM), and sales channels.",
+    next: "3. Business Case"
+  },
+  {
+    id: 3,
+    title: "Business Case",
+    tagline: "Revenue scenarios, financial modeling, and a leadership presentation are prepared.",
+    lane: "po",
+    laneName: "Product Owner (PO)",
+    who: "Product Owner",
+    output: "Business Case PPT / report",
+    tasks: [
+      "Revenue forecasts: Optimistic / Realistic / Pessimistic",
+      "Cost structure and ROI calculation",
+      "Risk matrix preparation",
+      "Preliminary execution timeline",
+      "Preparation of leadership presentation"
+    ],
+    description: "The Business Case translates the idea into numbers. Revenue projections under three scenarios, cost structure, and payback period are all calculated. This document is the primary material for Director approval.",
+    next: "4. Director Approval"
+  },
+  {
+    id: 4,
+    title: "Director Approval",
+    tagline: "The Business Case is evaluated by leadership. There are 3 possible outcomes.",
+    lane: "rehberlik",
+    laneName: "Leadership & Committee",
+    who: "Director / Committee",
+    output: "Formal approval / rejection / freeze",
+    tasks: [
+      "Present Business Case to the leadership committee",
+      "Answer questions, respond to feedback",
+      "Record the decision in meeting minutes"
+    ],
+    description: "This is the first major gate of the process. The Director (or committee) reviews the Business Case.",
+    decisions: [
+      { type: "ok", label: "✅ OK", desc: "Project moves forward → proceeds to Azercell Feasibility stage" },
+      { type: "notok", label: "🔄 Not OK", desc: "Project is sent back — Business Case is revised, key issues are addressed" },
+      { type: "na", label: "❌ NA (Cancelled)", desc: "Project is fully cancelled or frozen" }
+    ],
+    next: "5. Azercell Feasibility"
+  },
+  {
+    id: 5,
+    title: "Azercell Feasibility",
+    tagline: "Technical and commercial viability of the project is assessed with Azercell.",
+    lane: "rehberlik",
+    laneName: "Leadership & Committee",
+    who: "Azercell / Committee",
+    output: "Feasibility response",
+    tasks: [
+      "Check technical integration possibilities",
+      "Define Azercell partnership terms",
+      "Discuss key terms of the commercial agreement"
+    ],
+    description: "Some products rely on Azercell's partner infrastructure. In this stage, it is confirmed whether Azercell can support the project technically, legally, and commercially.",
+    decisions: [
+      { type: "ok", label: "✅ OK", desc: "Project moves forward → parallel Legal reviews begin" },
+      { type: "notok", label: "🔄 Not OK", desc: "Business Case is revised to align with Azercell requirements" },
+      { type: "na", label: "❌ NA (Cancelled)", desc: "Project is frozen" }
+    ],
+    next: "6. Legal Reviews"
+  },
+  {
+    id: 6,
+    title: "Parallel Legal Reviews",
+    tagline: "Three bodies review simultaneously: Legal, Azcon, and Antimonopoly.",
+    lane: "huquq",
+    laneName: "Legal & Compliance",
+    who: "Legal dept., Azcon, Antimonopoly authority",
+    output: "Legal opinions and approvals",
+    tasks: [
+      "Legal: review contracts and licensing requirements",
+      "Azcon: confirm intra-holding compliance",
+      "Antimonopoly: verify market competition compliance",
+      "Obtain written approval from all three bodies"
+    ],
+    description: "This stage runs in parallel — simultaneous review by three bodies significantly reduces turnaround time. Legal review is mandatory. The Antimonopoly opinion can in some cases continue in parallel with Launch.",
+    special: "⚡ The Antimonopoly review may run in parallel with Launch in certain complex cases — this flexibility is built into the process to accelerate go-to-market.",
+    next: "7. Execution Plan"
+  },
+  {
+    id: 7,
+    title: "Execution Plan & Internal Coordination",
+    tagline: "IT, Sales, CX, CRM — all departments are brought under a coordinated plan.",
+    lane: "icra",
+    laneName: "Execution Departments",
+    who: "IT, Sales, CX, CRM, MarCom",
+    output: "Execution plan, Gantt chart, department tasks",
+    tasks: [
+      "Align technical specifications with IT",
+      "Prepare sales channel briefs",
+      "Configure CX/CRM processes",
+      "Kick off MarCom go-to-market plan",
+      "Add product to billing system",
+      "Prepare the pre-launch checklist document"
+    ],
+    description: "After legal approvals, the project enters the execution phase. This is the most cross-functional and typically longest stage. The PO coordinates all departments and tracks each team's deliverables.",
+    next: "8. Checklist Review"
+  },
+  {
+    id: 8,
+    title: "Checklist Review",
+    tagline: "Every readiness item is verified before go-live.",
+    lane: "icra",
+    laneName: "Execution Departments",
+    who: "PO + Department leads",
+    output: "Approved checklist",
+    tasks: [
+      "Is technical integration complete?",
+      "Is billing system configured?",
+      "Are CRM/CX flows set up?",
+      "Are sales materials ready?",
+      "Are all legal approvals received?",
+      "Is go-to-market communication ready?"
+    ],
+    description: "The checklist ensures that everything is in place before Launch. Each item is signed off by the relevant department head. If even one item is incomplete, the team returns to the execution plan.",
+    decisions: [
+      { type: "ok", label: "✅ Yes — Fully Ready", desc: "Proceeds to the Testing stage" },
+      { type: "notok", label: "🔄 No — Gaps Found", desc: "Returns to execution plan, gaps are resolved" }
+    ],
+    next: "9. Testing Stage"
+  },
+  {
+    id: 9,
+    title: "Testing Stage",
+    tagline: "The product is tested in a real environment. Any failure sends the team back to execution.",
+    lane: "icra",
+    laneName: "Execution Departments",
+    who: "QA, IT, CX, PO",
+    output: "Test result protocol",
+    tasks: [
+      "Functional tests: cover all core scenarios",
+      "Load tests: performance, speed, resilience",
+      "Billing end-to-end test",
+      "CRM integration tests",
+      "User Acceptance Testing (UAT)",
+      "Document any bugs or errors found"
+    ],
+    description: "Testing is the final quality gate before Launch. Every bug found immediately routes back to the execution plan. Only after all critical tests pass can Pre-launch begin.",
+    decisions: [
+      { type: "ok", label: "✅ Pass — Successful", desc: "Proceeds to Pre-launch stage" },
+      { type: "notok", label: "❌ Fail — Bugs Found", desc: "Returns to execution plan, bugs are fixed, tests re-run" }
+    ],
+    next: "10. Launch"
+  },
+  {
+    id: 10,
+    title: "Pre-launch → Launch → Accountability",
+    tagline: "The product goes live. Profit & revenue are measured, and reporting loops back to the PO.",
+    lane: "icra",
+    laneName: "Execution Depts. + PO",
+    who: "Full team + PO",
+    output: "Live product + KPI report",
+    tasks: [
+      "Pre-launch: collect final approvals, verify rollout plan",
+      "Launch: release the product to production",
+      "Monitor closely for the first 48 hours",
+      "Begin revenue and profit tracking",
+      "Prepare monthly KPI reports",
+      "Deliver reports to PO — input for the next iteration"
+    ],
+    description: "Launch is just the beginning — the process doesn't end here. After the product goes live, the PO manages the Accountability stage: revenue, profit, and customer metrics are continuously measured. This data feeds back into the next product idea, closing the loop.",
+    isLast: true
+  }
+];
+
+const laneColors = {
+  po: "badge-po",
+  rehberlik: "badge-rehberlik",
+  huquq: "badge-huquq",
+  icra: "badge-icra"
+};
+
+let currentStep = 0;
+
+function buildSidebar() {
+  const nav = document.getElementById('sidebarNav');
+  steps.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'step-nav-item' + (i === 0 ? ' active' : '');
+    div.id = 'nav-' + i;
+    div.innerHTML = `
+      <span class="step-num">${s.id}</span>
+      <span>${s.title}</span>
+      <span class="lane-badge badge ${laneColors[s.lane]}" style="font-size:9px;padding:1px 5px;">${s.laneName.split(' ')[0]}</span>
+    `;
+    div.onclick = () => goToStep(i);
+    nav.appendChild(div);
+  });
+}
+
+function buildCards() {
+  const main = document.getElementById('mainContent');
+  steps.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'step-card' + (i === 0 ? ' visible' : '');
+    div.id = 'card-' + i;
+
+    let decisionsHtml = '';
+    if (s.decisions) {
+      decisionsHtml = `<div style="margin-bottom:24px;">
+        <div class="tasks-box-title" style="margin-bottom:12px;">📊 Decision Scenarios</div>
+        ${s.decisions.map(d => `
+          <div class="decision-card ${d.type}">
+            <div class="decision-title">${d.label}</div>
+            <div class="decision-desc">${d.desc}</div>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+
+    let specialHtml = s.special ? `
+      <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px 18px;margin-bottom:24px;font-size:13px;color:#92400e;">
+        ${s.special}
+      </div>` : '';
+
+    let tasksHtml = `
+      <div class="tasks-box">
+        <div class="tasks-box-title">✅ Tasks in This Stage</div>
+        ${s.tasks.map((t, ti) => `
+          <div class="task-item">
+            <div class="task-check" id="chk-${i}-${ti}" onclick="toggleCheck(${i},${ti})"></div>
+            <span>${t}</span>
+          </div>
+        `).join('')}
+      </div>`;
+
+    let lastContent = '';
+    if (s.isLast) {
+      lastContent = `
+        <div style="background:linear-gradient(135deg,#eef2ff,#f5f3ff);border-radius:12px;padding:24px;margin-top:24px;text-align:center;">
+          <div style="font-size:40px;margin-bottom:10px;">🎉</div>
+          <div style="font-size:18px;font-weight:800;color:#1a1d23;margin-bottom:6px;">Process Complete!</div>
+          <div style="font-size:14px;color:#6b7280;line-height:1.6;max-width:400px;margin:0 auto;">
+            You've learned every stage of the product lifecycle — from idea to live. The Accountability stage feeds data back into the next idea, closing the loop.
+          </div>
+        </div>`;
+    }
+
+    const laneClass = s.lane === 'po' ? 'lane-po' : s.lane === 'rehberlik' ? 'lane-rehberlik' : s.lane === 'huquq' ? 'lane-huquq' : 'lane-icra';
+
+    div.innerHTML = `
+      <div class="step-eyebrow ${laneClass}">
+        Stage ${s.id} · <span class="badge ${laneColors[s.lane]}">${s.laneName}</span>
+      </div>
+      <div class="step-headline">${s.title}</div>
+      <div class="step-tagline">${s.tagline}</div>
+
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="info-box-label">👤 Who Executes</div>
+          <div class="info-box-content">${s.who}</div>
+        </div>
+        <div class="info-box">
+          <div class="info-box-label">📄 Output</div>
+          <div class="info-box-content">${s.output}</div>
+        </div>
+      </div>
+
+      <div class="tasks-box" style="border-color:#e8eaed;">
+        <div class="tasks-box-title">📝 About This Stage</div>
+        <div style="font-size:14px;color:#374151;line-height:1.7;">${s.description}</div>
+      </div>
+
+      ${specialHtml}
+      ${decisionsHtml}
+      ${tasksHtml}
+      ${lastContent}
+
+      <div class="nav-buttons">
+        <button class="btn btn-secondary" onclick="goToStep(${i-1})" ${i === 0 ? 'disabled' : ''}>← Back</button>
+        ${!s.isLast ? `<button class="btn btn-primary" onclick="goToStep(${i+1})">Next: ${s.next} →</button>` : ''}
+      </div>
+    `;
+    main.appendChild(div);
+  });
+}
+
+function toggleCheck(stepIdx, taskIdx) {
+  const el = document.getElementById(`chk-${stepIdx}-${taskIdx}`);
+  el.classList.toggle('checked');
+}
+
+function goToStep(idx) {
+  if (idx < 0 || idx >= steps.length) return;
+
+  document.getElementById('card-' + currentStep).classList.remove('visible');
+  document.getElementById('nav-' + currentStep).classList.remove('active');
+  if (idx > currentStep) {
+    document.getElementById('nav-' + currentStep).classList.add('done');
+    document.getElementById('nav-' + currentStep).querySelector('.step-num').textContent = '';
+  }
+
+  currentStep = idx;
+
+  document.getElementById('card-' + currentStep).classList.add('visible');
+  document.querySelectorAll('.step-nav-item').forEach((el, i) => {
+    el.classList.remove('active');
+    if (i < currentStep) {
+      el.classList.add('done');
+      el.querySelector('.step-num').textContent = '';
+    }
+  });
+  const activeNav = document.getElementById('nav-' + currentStep);
+  activeNav.classList.add('active');
+  activeNav.classList.remove('done');
+  activeNav.querySelector('.step-num').textContent = steps[currentStep].id;
+
+  const pct = Math.round(((currentStep + 1) / steps.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${currentStep + 1} / ${steps.length}`;
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+buildSidebar();
+buildCards();
+</script>
+</body>
+</html>
